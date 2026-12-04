@@ -1,0 +1,407 @@
+
+#include <iostream>
+#include <vector>
+#include <queue>
+#include <string>
+#include <algorithm>
+#include <climits>
+using namespace std;
+
+struct Edge {
+    int src, dest, cost;
+};
+
+vector<string> airports;
+vector<Edge> edges;
+vector<vector<pair<int, int>>> adj;
+
+// Find airport index
+int findAirport(string name) {
+    for (int i = 0; i < airports.size(); i++) {
+        if (airports[i] == name)
+            return i;
+    }
+    return -1;
+}
+
+// Add airport
+void addAirport() {
+    string name;
+    cout << "Enter airport name/code: ";
+    cin >> name;
+
+    if (findAirport(name) != -1) {
+        cout << "Airport already exists!\n";
+        return;
+    }
+
+    airports.push_back(name);
+    adj.push_back({});
+    cout << "Airport added successfully!\n";
+}
+
+// Add flight route
+void addFlight() {
+    string a, b;
+    int cost;
+
+    cout << "Enter source airport: ";
+    cin >> a;
+    cout << "Enter destination airport: ";
+    cin >> b;
+
+    int u = findAirport(a);
+    int v = findAirport(b);
+
+    if (u == -1 || v == -1 || u == v) {
+        cout << "Invalid airport details!\n";
+        return;
+    }
+
+    cout << "Enter flight cost: ";
+    cin >> cost;
+
+    if (cost <= 0) {
+        cout << "Cost must be positive!\n";
+        return;
+    }
+
+    adj[u].push_back({v, cost});
+    adj[v].push_back({u, cost});
+
+    edges.push_back({u, v, cost});
+
+    cout << "Flight route added successfully!\n";
+}
+
+// Display airports and routes
+void displayFlights() {
+    cout << "\n--- Airport Flight Network ---\n";
+
+    for (int i = 0; i < airports.size(); i++) {
+        cout << airports[i] << " -> ";
+
+        for (auto p : adj[i]) {
+            cout << airports[p.first]
+                 << "(" << p.second << ") ";
+        }
+        cout << endl;
+    }
+}
+
+// Breadth First Search
+void BFS() {
+    string name;
+    cout << "Enter starting airport: ";
+    cin >> name;
+
+    int start = findAirport(name);
+
+    if (start == -1) {
+        cout << "Airport not found!\n";
+        return;
+    }
+
+    vector<bool> visited(airports.size(), false);
+    queue<int> q;
+
+    visited[start] = true;
+    q.push(start);
+
+    cout << "BFS Traversal: ";
+
+    while (!q.empty()) {
+        int u = q.front();
+        q.pop();
+
+        cout << airports[u] << " ";
+
+        for (auto p : adj[u]) {
+            int v = p.first;
+
+            if (!visited[v]) {
+                visited[v] = true;
+                q.push(v);
+            }
+        }
+    }
+    cout << endl;
+}
+
+// Depth First Search
+void DFSUtil(int u, vector<bool>& visited) {
+    visited[u] = true;
+    cout << airports[u] << " ";
+
+    for (auto p : adj[u]) {
+        int v = p.first;
+
+        if (!visited[v])
+            DFSUtil(v, visited);
+    }
+}
+
+void DFS() {
+    string name;
+    cout << "Enter starting airport: ";
+    cin >> name;
+
+    int start = findAirport(name);
+
+    if (start == -1) {
+        cout << "Airport not found!\n";
+        return;
+    }
+
+    vector<bool> visited(airports.size(), false);
+
+    cout << "DFS Traversal: ";
+    DFSUtil(start, visited);
+    cout << endl;
+}
+
+// Dijkstra's Shortest Path Algorithm
+void dijkstra() {
+    string source, destination;
+
+    cout << "Enter source airport: ";
+    cin >> source;
+    cout << "Enter destination airport: ";
+    cin >> destination;
+
+    int s = findAirport(source);
+    int d = findAirport(destination);
+
+    if (s == -1 || d == -1) {
+        cout << "Airport not found!\n";
+        return;
+    }
+
+    int n = airports.size();
+    vector<int> dist(n, INT_MAX);
+    vector<int> parent(n, -1);
+
+    priority_queue<
+        pair<int, int>,
+        vector<pair<int, int>>,
+        greater<pair<int, int>>
+    > pq;
+
+    dist[s] = 0;
+    pq.push({0, s});
+
+    while (!pq.empty()) {
+        int cost = pq.top().first;
+        int u = pq.top().second;
+        pq.pop();
+
+        if (cost > dist[u])
+            continue;
+
+        for (auto p : adj[u]) {
+            int v = p.first;
+            int weight = p.second;
+
+            if (dist[u] + weight < dist[v]) {
+                dist[v] = dist[u] + weight;
+                parent[v] = u;
+                pq.push({dist[v], v});
+            }
+        }
+    }
+
+    if (dist[d] == INT_MAX) {
+        cout << "No route available!\n";
+        return;
+    }
+
+    vector<int> path;
+
+    for (int v = d; v != -1; v = parent[v])
+        path.push_back(v);
+
+    reverse(path.begin(), path.end());
+
+    cout << "Shortest Route: ";
+    for (int v : path)
+        cout << airports[v] << " ";
+
+    cout << "\nMinimum Travel Cost: " << dist[d] << endl;
+}
+
+// Merge Sort for Kruskal's Algorithm
+void merge(vector<Edge>& e, int l, int m, int r) {
+    vector<Edge> temp;
+
+    int i = l, j = m + 1;
+
+    while (i <= m && j <= r) {
+        if (e[i].cost <= e[j].cost)
+            temp.push_back(e[i++]);
+        else
+            temp.push_back(e[j++]);
+    }
+
+    while (i <= m)
+        temp.push_back(e[i++]);
+
+    while (j <= r)
+        temp.push_back(e[j++]);
+
+    for (int k = 0; k < temp.size(); k++)
+        e[l + k] = temp[k];
+}
+
+void mergeSort(vector<Edge>& e, int l, int r) {
+    if (l >= r)
+        return;
+
+    int m = l + (r - l) / 2;
+
+    mergeSort(e, l, m);
+    mergeSort(e, m + 1, r);
+    merge(e, l, m, r);
+}
+
+// Disjoint Set Union
+int findParent(vector<int>& parent, int x) {
+    if (parent[x] != x)
+        parent[x] = findParent(parent, parent[x]);
+
+    return parent[x];
+}
+
+void kruskal() {
+    int n = airports.size();
+
+    if (n == 0) {
+        cout << "No airports available!\n";
+        return;
+    }
+
+    vector<Edge> sortedEdges = edges;
+
+    if (!sortedEdges.empty())
+        mergeSort(sortedEdges, 0, sortedEdges.size() - 1);
+
+    vector<int> parent(n);
+    vector<int> rank(n, 0);
+
+    for (int i = 0; i < n; i++)
+        parent[i] = i;
+
+    int totalCost = 0;
+    int count = 0;
+
+    cout << "\nMinimum Cost Flight Network:\n";
+
+    for (Edge e : sortedEdges) {
+        int u = findParent(parent, e.src);
+        int v = findParent(parent, e.dest);
+
+        if (u != v) {
+            cout << airports[e.src] << " - "
+                 << airports[e.dest]
+                 << " : " << e.cost << endl;
+
+            if (rank[u] < rank[v])
+                swap(u, v);
+
+            parent[v] = u;
+
+            if (rank[u] == rank[v])
+                rank[u]++;
+
+            totalCost += e.cost;
+            count++;
+        }
+    }
+
+    if (count != n - 1) {
+        cout << "A complete network is not possible.\n";
+        return;
+    }
+
+    cout << "Total Minimum Network Cost: "
+         << totalCost << endl;
+}
+
+int main() {
+    int choice;
+
+    // Sample airports
+    airports = {"Mumbai", "Delhi", "Pune",
+                "Chennai", "Kolkata", "Bangalore"};
+
+    adj.resize(airports.size());
+
+    // Sample flight routes
+    auto addSampleFlight = [](int u, int v, int cost) {
+        adj[u].push_back({v, cost});
+        adj[v].push_back({u, cost});
+        edges.push_back({u, v, cost});
+    };
+
+    addSampleFlight(0, 1, 10);
+    addSampleFlight(0, 2, 5);
+    addSampleFlight(1, 3, 8);
+    addSampleFlight(2, 3, 6);
+    addSampleFlight(2, 5, 9);
+    addSampleFlight(3, 4, 7);
+    addSampleFlight(4, 5, 4);
+
+    do {
+        cout << "\n===== AIRLINE ROUTE MANAGEMENT =====\n";
+        cout << "1. Add Airport\n";
+        cout << "2. Add Flight Route\n";
+        cout << "3. Display Flight Network\n";
+        cout << "4. BFS Traversal\n";
+        cout << "5. DFS Traversal\n";
+        cout << "6. Find Shortest Route (Dijkstra)\n";
+        cout << "7. Minimum Cost Network (Kruskal)\n";
+        cout << "8. Exit\n";
+
+        cout << "Enter your choice: ";
+        cin >> choice;
+
+        switch (choice) {
+            case 1:
+                addAirport();
+                break;
+
+            case 2:
+                addFlight();
+                break;
+
+            case 3:
+                displayFlights();
+                break;
+
+            case 4:
+                BFS();
+                break;
+
+            case 5:
+                DFS();
+                break;
+
+            case 6:
+                dijkstra();
+                break;
+
+            case 7:
+                kruskal();
+                break;
+
+            case 8:
+                cout << "Exiting program...\n";
+                break;
+
+            default:
+                cout << "Invalid choice!\n";
+        }
+
+    } while (choice != 8);
+
+    return 0;
+}
