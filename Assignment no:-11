@@ -1,0 +1,393 @@
+
+#include <iostream>
+#include <queue>
+#include <string>
+#include <algorithm>
+using namespace std;
+
+// Candidate structure for BST
+struct Candidate {
+    int id;
+    string name;
+    string skills;
+    float skillScore;
+    float interviewScore;
+
+    Candidate* left;
+    Candidate* right;
+};
+
+// Structure for Max Heap
+struct Applicant {
+    int id;
+    string name;
+    float totalScore;
+};
+
+const int SIZE = 100;
+Applicant heap[SIZE];
+int heapSize = 0;
+
+// Create candidate
+Candidate* createCandidate(int id, string name,
+                           string skills, float skill,
+                           float interview) {
+    Candidate* newNode = new Candidate;
+
+    newNode->id = id;
+    newNode->name = name;
+    newNode->skills = skills;
+    newNode->skillScore = skill;
+    newNode->interviewScore = interview;
+
+    newNode->left = NULL;
+    newNode->right = NULL;
+
+    return newNode;
+}
+
+// Insert candidate into BST
+Candidate* insertCandidate(Candidate* root,
+                           int id, string name,
+                           string skills, float skill,
+                           float interview) {
+    if (root == NULL)
+        return createCandidate(id, name, skills, skill, interview);
+
+    if (id < root->id)
+        root->left = insertCandidate(root->left, id, name,
+                                     skills, skill, interview);
+
+    else if (id > root->id)
+        root->right = insertCandidate(root->right, id, name,
+                                      skills, skill, interview);
+
+    else
+        cout << "Candidate ID already exists!\n";
+
+    return root;
+}
+
+// Search candidate
+Candidate* searchCandidate(Candidate* root, int id) {
+    if (root == NULL || root->id == id)
+        return root;
+
+    if (id < root->id)
+        return searchCandidate(root->left, id);
+
+    return searchCandidate(root->right, id);
+}
+
+// Update candidate
+void updateCandidate(Candidate* root, int id) {
+    Candidate* temp = searchCandidate(root, id);
+
+    if (temp == NULL) {
+        cout << "Candidate not found!\n";
+        return;
+    }
+
+    cout << "Enter new name: ";
+    cin >> ws;
+    getline(cin, temp->name);
+
+    cout << "Enter new skills: ";
+    getline(cin, temp->skills);
+
+    cout << "Enter new skill score: ";
+    cin >> temp->skillScore;
+
+    cout << "Enter new interview score: ";
+    cin >> temp->interviewScore;
+
+    cout << "Candidate updated successfully!\n";
+}
+
+// Find minimum node
+Candidate* findMin(Candidate* root) {
+    while (root != NULL && root->left != NULL)
+        root = root->left;
+
+    return root;
+}
+
+// Delete candidate
+Candidate* deleteCandidate(Candidate* root, int id) {
+    if (root == NULL)
+        return NULL;
+
+    if (id < root->id)
+        root->left = deleteCandidate(root->left, id);
+
+    else if (id > root->id)
+        root->right = deleteCandidate(root->right, id);
+
+    else {
+        if (root->left == NULL) {
+            Candidate* temp = root->right;
+            delete root;
+            return temp;
+        }
+
+        else if (root->right == NULL) {
+            Candidate* temp = root->left;
+            delete root;
+            return temp;
+        }
+
+        Candidate* temp = findMin(root->right);
+
+        root->id = temp->id;
+        root->name = temp->name;
+        root->skills = temp->skills;
+        root->skillScore = temp->skillScore;
+        root->interviewScore = temp->interviewScore;
+
+        root->right = deleteCandidate(root->right, temp->id);
+    }
+
+    return root;
+}
+
+// Preorder traversal
+void preorder(Candidate* root) {
+    if (root == NULL)
+        return;
+
+    cout << root->id << " " << root->name << endl;
+    preorder(root->left);
+    preorder(root->right);
+}
+
+// Inorder traversal
+void inorder(Candidate* root) {
+    if (root == NULL)
+        return;
+
+    inorder(root->left);
+    cout << root->id << " " << root->name << endl;
+    inorder(root->right);
+}
+
+// Postorder traversal
+void postorder(Candidate* root) {
+    if (root == NULL)
+        return;
+
+    postorder(root->left);
+    postorder(root->right);
+    cout << root->id << " " << root->name << endl;
+}
+
+// Level order traversal
+void levelOrder(Candidate* root) {
+    if (root == NULL) {
+        cout << "No candidates available!\n";
+        return;
+    }
+
+    queue<Candidate*> q;
+    q.push(root);
+
+    while (!q.empty()) {
+        Candidate* temp = q.front();
+        q.pop();
+
+        cout << temp->id << " " << temp->name << endl;
+
+        if (temp->left != NULL)
+            q.push(temp->left);
+
+        if (temp->right != NULL)
+            q.push(temp->right);
+    }
+}
+
+// Insert candidate into Max Heap
+void insertHeap(int id, string name, float score) {
+    if (heapSize == SIZE) {
+        cout << "Heap is full!\n";
+        return;
+    }
+
+    int i = heapSize++;
+
+    heap[i].id = id;
+    heap[i].name = name;
+    heap[i].totalScore = score;
+
+    while (i > 0 &&
+           heap[(i - 1) / 2].totalScore < heap[i].totalScore) {
+
+        swap(heap[i], heap[(i - 1) / 2]);
+        i = (i - 1) / 2;
+    }
+}
+
+// Calculate and rank candidate
+void rankCandidate(Candidate* root, int id) {
+    Candidate* temp = searchCandidate(root, id);
+
+    if (temp == NULL) {
+        cout << "Candidate not found!\n";
+        return;
+    }
+
+    float total = (temp->skillScore + temp->interviewScore) / 2;
+
+    insertHeap(temp->id, temp->name, total);
+
+    cout << "Candidate added to ranking system!\n";
+    cout << "Total Score: " << total << endl;
+}
+
+// Display highest ranked candidate
+void displayRanking() {
+    if (heapSize == 0) {
+        cout << "No candidates ranked!\n";
+        return;
+    }
+
+    cout << "\n--- Candidate Ranking ---\n";
+
+    for (int i = 0; i < heapSize; i++) {
+        cout << "Candidate ID: " << heap[i].id
+             << " | Name: " << heap[i].name
+             << " | Score: " << heap[i].totalScore << endl;
+    }
+}
+
+// Main function
+int main() {
+    Candidate* root = NULL;
+
+    int choice, id;
+    string name, skills;
+    float skill, interview;
+
+    do {
+        cout << "\n===== AI-BASED JOB RECRUITMENT PLATFORM =====\n";
+        cout << "1. Add Candidate\n";
+        cout << "2. Search Candidate\n";
+        cout << "3. Update Candidate\n";
+        cout << "4. Delete Candidate\n";
+        cout << "5. Preorder Traversal\n";
+        cout << "6. Inorder Traversal\n";
+        cout << "7. Postorder Traversal\n";
+        cout << "8. Level Order Traversal\n";
+        cout << "9. Rank Candidate\n";
+        cout << "10. Display Candidate Ranking\n";
+        cout << "11. Exit\n";
+
+        cout << "Enter your choice: ";
+        cin >> choice;
+
+        switch (choice) {
+            case 1:
+                cout << "Enter Candidate ID: ";
+                cin >> id;
+
+                cout << "Enter Candidate Name: ";
+                cin >> ws;
+                getline(cin, name);
+
+                cout << "Enter Skills: ";
+                getline(cin, skills);
+
+                cout << "Enter Skill Score (0-100): ";
+                cin >> skill;
+
+                cout << "Enter Interview Score (0-100): ";
+                cin >> interview;
+
+                if (skill < 0 || skill > 100 ||
+                    interview < 0 || interview > 100) {
+                    cout << "Invalid score! Enter scores from 0 to 100.\n";
+                    break;
+                }
+
+                root = insertCandidate(root, id, name,
+                                       skills, skill, interview);
+                break;
+
+            case 2:
+                cout << "Enter Candidate ID: ";
+                cin >> id;
+
+                {
+                    Candidate* temp = searchCandidate(root, id);
+
+                    if (temp != NULL) {
+                        cout << "\nCandidate Found!\n";
+                        cout << "ID: " << temp->id << endl;
+                        cout << "Name: " << temp->name << endl;
+                        cout << "Skills: " << temp->skills << endl;
+                        cout << "Skill Score: " << temp->skillScore << endl;
+                        cout << "Interview Score: " << temp->interviewScore << endl;
+                    } else {
+                        cout << "Candidate not found!\n";
+                    }
+                }
+                break;
+
+            case 3:
+                cout << "Enter Candidate ID: ";
+                cin >> id;
+                updateCandidate(root, id);
+                break;
+
+            case 4:
+                cout << "Enter Candidate ID: ";
+                cin >> id;
+
+                if (searchCandidate(root, id) != NULL) {
+                    root = deleteCandidate(root, id);
+                    cout << "Candidate deleted successfully!\n";
+                } else {
+                    cout << "Candidate not found!\n";
+                }
+                break;
+
+            case 5:
+                cout << "\nPreorder Traversal:\n";
+                preorder(root);
+                break;
+
+            case 6:
+                cout << "\nInorder Traversal:\n";
+                inorder(root);
+                break;
+
+            case 7:
+                cout << "\nPostorder Traversal:\n";
+                postorder(root);
+                break;
+
+            case 8:
+                cout << "\nLevel Order Traversal:\n";
+                levelOrder(root);
+                break;
+
+            case 9:
+                cout << "Enter Candidate ID: ";
+                cin >> id;
+                rankCandidate(root, id);
+                break;
+
+            case 10:
+                displayRanking();
+                break;
+
+            case 11:
+                cout << "Thank you for using the platform!\n";
+                break;
+
+            default:
+                cout << "Invalid choice!\n";
+        }
+
+    } while (choice != 11);
+
+    return 0;
+}
