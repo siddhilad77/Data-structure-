@@ -1,0 +1,426 @@
+
+#include <iostream>
+#include <queue>
+#include <string>
+#include <algorithm>
+using namespace std;
+
+// Product structure for BST
+struct Product {
+    int id;
+    string name;
+    int quantity;
+    float price;
+
+    Product* left;
+    Product* right;
+};
+
+// Structure for Min Heap
+struct Restock {
+    int id;
+    string name;
+    int quantity;
+};
+
+Restock heap[100];
+int heapSize = 0;
+
+// Create new product
+Product* createProduct(int id, string name,
+                       int quantity, float price) {
+    Product* newNode = new Product;
+
+    newNode->id = id;
+    newNode->name = name;
+    newNode->quantity = quantity;
+    newNode->price = price;
+
+    newNode->left = NULL;
+    newNode->right = NULL;
+
+    return newNode;
+}
+
+// Insert product into BST
+Product* insertProduct(Product* root, int id,
+                       string name, int quantity, float price) {
+    if (root == NULL)
+        return createProduct(id, name, quantity, price);
+
+    if (id < root->id)
+        root->left = insertProduct(root->left, id,
+                                   name, quantity, price);
+
+    else if (id > root->id)
+        root->right = insertProduct(root->right, id,
+                                    name, quantity, price);
+
+    else
+        cout << "Product ID already exists!\n";
+
+    return root;
+}
+
+// Search product
+Product* searchProduct(Product* root, int id) {
+    if (root == NULL || root->id == id)
+        return root;
+
+    if (id < root->id)
+        return searchProduct(root->left, id);
+
+    return searchProduct(root->right, id);
+}
+
+// Update product
+void updateProduct(Product* root, int id) {
+    Product* temp = searchProduct(root, id);
+
+    if (temp == NULL) {
+        cout << "Product not found!\n";
+        return;
+    }
+
+    cout << "Enter new quantity: ";
+    cin >> temp->quantity;
+
+    cout << "Enter new price: ";
+    cin >> temp->price;
+
+    cout << "Product updated successfully!\n";
+}
+
+// Find minimum node
+Product* findMin(Product* root) {
+    while (root != NULL && root->left != NULL)
+        root = root->left;
+
+    return root;
+}
+
+// Delete product
+Product* deleteProduct(Product* root, int id) {
+    if (root == NULL)
+        return NULL;
+
+    if (id < root->id)
+        root->left = deleteProduct(root->left, id);
+
+    else if (id > root->id)
+        root->right = deleteProduct(root->right, id);
+
+    else {
+        if (root->left == NULL) {
+            Product* temp = root->right;
+            delete root;
+            return temp;
+        }
+
+        else if (root->right == NULL) {
+            Product* temp = root->left;
+            delete root;
+            return temp;
+        }
+
+        Product* temp = findMin(root->right);
+
+        root->id = temp->id;
+        root->name = temp->name;
+        root->quantity = temp->quantity;
+        root->price = temp->price;
+
+        root->right = deleteProduct(root->right, temp->id);
+    }
+
+    return root;
+}
+
+// Preorder traversal
+void preorder(Product* root) {
+    if (root == NULL)
+        return;
+
+    cout << root->id << " " << root->name
+         << " " << root->quantity << endl;
+
+    preorder(root->left);
+    preorder(root->right);
+}
+
+// Inorder traversal
+void inorder(Product* root) {
+    if (root == NULL)
+        return;
+
+    inorder(root->left);
+
+    cout << root->id << " " << root->name
+         << " " << root->quantity << endl;
+
+    inorder(root->right);
+}
+
+// Postorder traversal
+void postorder(Product* root) {
+    if (root == NULL)
+        return;
+
+    postorder(root->left);
+    postorder(root->right);
+
+    cout << root->id << " " << root->name
+         << " " << root->quantity << endl;
+}
+
+// Level order traversal
+void levelOrder(Product* root) {
+    if (root == NULL) {
+        cout << "No products available!\n";
+        return;
+    }
+
+    queue<Product*> q;
+    q.push(root);
+
+    while (!q.empty()) {
+        Product* temp = q.front();
+        q.pop();
+
+        cout << temp->id << " " << temp->name
+             << " " << temp->quantity << endl;
+
+        if (temp->left != NULL)
+            q.push(temp->left);
+
+        if (temp->right != NULL)
+            q.push(temp->right);
+    }
+}
+
+// Insert restocking request into Min Heap
+void addRestock(int id, string name, int quantity) {
+    if (heapSize == 100) {
+        cout << "Restocking heap is full!\n";
+        return;
+    }
+
+    int i = heapSize++;
+
+    heap[i].id = id;
+    heap[i].name = name;
+    heap[i].quantity = quantity;
+
+    while (i > 0 &&
+           heap[(i - 1) / 2].quantity > heap[i].quantity) {
+
+        swap(heap[i], heap[(i - 1) / 2]);
+        i = (i - 1) / 2;
+    }
+
+    cout << "Restocking request added!\n";
+}
+
+// Process urgent restocking request
+void processRestock() {
+    if (heapSize == 0) {
+        cout << "No restocking requests!\n";
+        return;
+    }
+
+    cout << "\nUrgent Restocking Product:\n";
+    cout << "Product ID: " << heap[0].id << endl;
+    cout << "Product Name: " << heap[0].name << endl;
+    cout << "Quantity: " << heap[0].quantity << endl;
+
+    heap[0] = heap[heapSize - 1];
+    heapSize--;
+
+    int i = 0;
+
+    while (2 * i + 1 < heapSize) {
+        int smallest = 2 * i + 1;
+
+        if (smallest + 1 < heapSize &&
+            heap[smallest + 1].quantity < heap[smallest].quantity)
+            smallest++;
+
+        if (heap[i].quantity <= heap[smallest].quantity)
+            break;
+
+        swap(heap[i], heap[smallest]);
+        i = smallest;
+    }
+}
+
+// Display all restocking requests
+void displayRestock() {
+    if (heapSize == 0) {
+        cout << "No restocking requests!\n";
+        return;
+    }
+
+    cout << "\n--- Restocking Requests ---\n";
+
+    for (int i = 0; i < heapSize; i++) {
+        cout << "ID: " << heap[i].id
+             << " Name: " << heap[i].name
+             << " Quantity: " << heap[i].quantity << endl;
+    }
+}
+
+// Main function
+int main() {
+    Product* root = NULL;
+
+    int choice, id, quantity;
+    string name;
+    float price;
+
+    do {
+        cout << "\n===== SMART WAREHOUSE INVENTORY SYSTEM =====\n";
+        cout << "1. Add Product\n";
+        cout << "2. Search Product\n";
+        cout << "3. Update Product\n";
+        cout << "4. Delete Product\n";
+        cout << "5. Preorder Traversal\n";
+        cout << "6. Inorder Traversal\n";
+        cout << "7. Postorder Traversal\n";
+        cout << "8. Level Order Traversal\n";
+        cout << "9. Add Restocking Request\n";
+        cout << "10. Process Urgent Restocking\n";
+        cout << "11. Display Restocking Requests\n";
+        cout << "12. Exit\n";
+
+        cout << "\nEnter your choice: ";
+        cin >> choice;
+
+        switch (choice) {
+            case 1:
+                cout << "Enter Product ID: ";
+                cin >> id;
+
+                if (searchProduct(root, id) != NULL) {
+                    cout << "Product ID already exists!\n";
+                    break;
+                }
+
+                cout << "Enter Product Name: ";
+                cin >> ws;
+                getline(cin, name);
+
+                cout << "Enter Quantity: ";
+                cin >> quantity;
+
+                cout << "Enter Price: ";
+                cin >> price;
+
+                if (quantity < 0 || price < 0) {
+                    cout << "Invalid quantity or price!\n";
+                    break;
+                }
+
+                root = insertProduct(root, id, name,
+                                     quantity, price);
+
+                cout << "Product added successfully!\n";
+                break;
+
+            case 2:
+                cout << "Enter Product ID: ";
+                cin >> id;
+
+                {
+                    Product* temp = searchProduct(root, id);
+
+                    if (temp != NULL) {
+                        cout << "\nProduct Found!\n";
+                        cout << "ID: " << temp->id << endl;
+                        cout << "Name: " << temp->name << endl;
+                        cout << "Quantity: " << temp->quantity << endl;
+                        cout << "Price: " << temp->price << endl;
+                    } else {
+                        cout << "Product not found!\n";
+                    }
+                }
+                break;
+
+            case 3:
+                cout << "Enter Product ID: ";
+                cin >> id;
+                updateProduct(root, id);
+                break;
+
+            case 4:
+                cout << "Enter Product ID: ";
+                cin >> id;
+
+                if (searchProduct(root, id) != NULL) {
+                    root = deleteProduct(root, id);
+                    cout << "Product deleted successfully!\n";
+                } else {
+                    cout << "Product not found!\n";
+                }
+                break;
+
+            case 5:
+                cout << "\nPreorder Traversal:\n";
+                preorder(root);
+                break;
+
+            case 6:
+                cout << "\nInorder Traversal:\n";
+                inorder(root);
+                break;
+
+            case 7:
+                cout << "\nPostorder Traversal:\n";
+                postorder(root);
+                break;
+
+            case 8:
+                cout << "\nLevel Order Traversal:\n";
+                levelOrder(root);
+                break;
+
+            case 9:
+                cout << "Enter Product ID: ";
+                cin >> id;
+
+                {
+                    Product* temp = searchProduct(root, id);
+
+                    if (temp == NULL) {
+                        cout << "Product not found!\n";
+                        break;
+                    }
+
+                    if (temp->quantity == 0) {
+                        cout << "Product is out of stock!\n";
+                    }
+
+                    addRestock(temp->id, temp->name,
+                               temp->quantity);
+                }
+                break;
+
+            case 10:
+                processRestock();
+                break;
+
+            case 11:
+                displayRestock();
+                break;
+
+            case 12:
+                cout << "Thank you for using the system!\n";
+                break;
+
+            default:
+                cout << "Invalid choice!\n";
+        }
+
+    } while (choice != 12);
+
+    return 0;
+}
