@@ -1,0 +1,294 @@
+
+#include <iostream>
+#include <vector>
+#include <queue>
+#include <climits>
+#include <string>
+#include <algorithm>
+using namespace std;
+
+const int V = 6;
+
+string cities[V] = {"A", "B", "C", "D", "E", "F"};
+
+int graph[V][V] = {0};
+
+// Add road
+void addRoad(int u, int v, int weight) {
+    graph[u][v] = weight;
+    graph[v][u] = weight;
+
+    cout << "Road added successfully!\n";
+}
+
+// Display graph
+void displayGraph() {
+    cout << "\nRoad Network:\n";
+
+    for (int i = 0; i < V; i++) {
+        for (int j = 0; j < V; j++)
+            cout << graph[i][j] << "\t";
+
+        cout << endl;
+    }
+}
+
+// BFS Traversal
+void BFS(int start) {
+    bool visited[V] = {false};
+    queue<int> q;
+
+    visited[start] = true;
+    q.push(start);
+
+    cout << "\nBFS Traversal: ";
+
+    while (!q.empty()) {
+        int u = q.front();
+        q.pop();
+
+        cout << cities[u] << " ";
+
+        for (int v = 0; v < V; v++) {
+            if (graph[u][v] > 0 && !visited[v]) {
+                visited[v] = true;
+                q.push(v);
+            }
+        }
+    }
+
+    cout << endl;
+}
+
+// DFS Traversal
+void DFSUtil(int u, bool visited[]) {
+    visited[u] = true;
+    cout << cities[u] << " ";
+
+    for (int v = 0; v < V; v++) {
+        if (graph[u][v] > 0 && !visited[v])
+            DFSUtil(v, visited);
+    }
+}
+
+void DFS(int start) {
+    bool visited[V] = {false};
+
+    cout << "\nDFS Traversal: ";
+    DFSUtil(start, visited);
+
+    cout << endl;
+}
+
+// Dijkstra Algorithm
+void dijkstra(int start, int destination) {
+    int dist[V], parent[V];
+    bool visited[V] = {false};
+
+    for (int i = 0; i < V; i++) {
+        dist[i] = INT_MAX;
+        parent[i] = -1;
+    }
+
+    dist[start] = 0;
+
+    for (int count = 0; count < V; count++) {
+        int u = -1;
+
+        for (int i = 0; i < V; i++) {
+            if (!visited[i] &&
+                (u == -1 || dist[i] < dist[u]))
+                u = i;
+        }
+
+        if (u == -1 || dist[u] == INT_MAX)
+            break;
+
+        visited[u] = true;
+
+        for (int v = 0; v < V; v++) {
+            if (graph[u][v] > 0 && !visited[v] &&
+                dist[u] + graph[u][v] < dist[v]) {
+
+                dist[v] = dist[u] + graph[u][v];
+                parent[v] = u;
+            }
+        }
+    }
+
+    if (dist[destination] == INT_MAX) {
+        cout << "No path exists!\n";
+        return;
+    }
+
+    cout << "\nShortest Distance: " << dist[destination] << endl;
+
+    vector<int> path;
+
+    for (int v = destination; v != -1; v = parent[v])
+        path.push_back(v);
+
+    reverse(path.begin(), path.end());
+
+    cout << "Shortest Path: ";
+
+    for (int city : path)
+        cout << cities[city] << " ";
+
+    cout << endl;
+}
+
+// Prim's Algorithm
+void prim() {
+    int key[V], parent[V];
+    bool mst[V] = {false};
+
+    for (int i = 0; i < V; i++) {
+        key[i] = INT_MAX;
+        parent[i] = -1;
+    }
+
+    key[0] = 0;
+
+    for (int count = 0; count < V; count++) {
+        int u = -1;
+
+        for (int i = 0; i < V; i++) {
+            if (!mst[i] &&
+                (u == -1 || key[i] < key[u]))
+                u = i;
+        }
+
+        if (u == -1 || key[u] == INT_MAX) {
+            cout << "Graph is disconnected! MST not possible.\n";
+            return;
+        }
+
+        mst[u] = true;
+
+        for (int v = 0; v < V; v++) {
+            if (graph[u][v] > 0 && !mst[v] &&
+                graph[u][v] < key[v]) {
+
+                key[v] = graph[u][v];
+                parent[v] = u;
+            }
+        }
+    }
+
+    int totalCost = 0;
+
+    cout << "\nMinimum Spanning Tree:\n";
+
+    for (int i = 1; i < V; i++) {
+        cout << cities[parent[i]] << " - "
+             << cities[i] << " : "
+             << graph[i][parent[i]] << endl;
+
+        totalCost += graph[i][parent[i]];
+    }
+
+    cout << "Total Minimum Cost: " << totalCost << endl;
+}
+
+// Main function
+int main() {
+    int choice, start, destination, weight;
+
+    // Initial roads
+    addRoad(0, 1, 10);
+    addRoad(0, 2, 15);
+    addRoad(1, 3, 12);
+    addRoad(2, 3, 10);
+    addRoad(2, 4, 5);
+    addRoad(3, 4, 7);
+    addRoad(3, 5, 15);
+    addRoad(4, 5, 10);
+
+    do {
+        cout << "\n===== SMART CITY NAVIGATION SYSTEM =====\n";
+        cout << "0. Display Road Network\n";
+        cout << "1. Add Road\n";
+        cout << "2. BFS Traversal\n";
+        cout << "3. DFS Traversal\n";
+        cout << "4. Dijkstra Shortest Path\n";
+        cout << "5. Prim Minimum Spanning Tree\n";
+        cout << "6. Exit\n";
+
+        cout << "\nEnter your choice: ";
+        cin >> choice;
+
+        switch (choice) {
+            case 0:
+                displayGraph();
+                break;
+
+            case 1:
+                cout << "Enter city numbers (0-5): ";
+                cin >> start >> destination;
+
+                cout << "Enter road distance: ";
+                cin >> weight;
+
+                if (start >= 0 && start < V &&
+                    destination >= 0 && destination < V &&
+                    start != destination && weight > 0)
+                    addRoad(start, destination, weight);
+                else
+                    cout << "Invalid road details!\n";
+
+                break;
+
+            case 2:
+                cout << "Enter starting city (0-5): ";
+                cin >> start;
+
+                if (start >= 0 && start < V)
+                    BFS(start);
+                else
+                    cout << "Invalid city!\n";
+
+                break;
+
+            case 3:
+                cout << "Enter starting city (0-5): ";
+                cin >> start;
+
+                if (start >= 0 && start < V)
+                    DFS(start);
+                else
+                    cout << "Invalid city!\n";
+
+                break;
+
+            case 4:
+                cout << "Enter source city (0-5): ";
+                cin >> start;
+
+                cout << "Enter destination city (0-5): ";
+                cin >> destination;
+
+                if (start >= 0 && start < V &&
+                    destination >= 0 && destination < V)
+                    dijkstra(start, destination);
+                else
+                    cout << "Invalid city!\n";
+
+                break;
+
+            case 5:
+                prim();
+                break;
+
+            case 6:
+                cout << "Thank you for using the system!\n";
+                break;
+
+            default:
+                cout << "Invalid choice!\n";
+        }
+
+    } while (choice != 6);
+
+    return 0;
+}
